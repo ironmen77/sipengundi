@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIPENGUNDI — Aplikasi Pembagian Tim</title>
+<link rel="icon" type="image/png" href="https://github.com/ironmen77/portal-sat-pjok/blob/main/ChatGPT%20Image%2029%20Agu%202026,%2015.01.32.png?raw=true">
+<link rel="apple-touch-icon" href="https://github.com/ironmen77/portal-sat-pjok/blob/main/ChatGPT%20Image%2029%20Agu%202026,%2015.01.32.png?raw=true">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  /* =================================================================
+     Sistem desain: Organic Biophilic + E-Ink/Paper
+     Palet: Sustainable Energy / Climate Tech
+     Tipografi: Plus Jakarta Sans (teks) + Fira Code (angka & kode)
+     ================================================================= */
+  :root{
+    /* palet inti */
+    --primary:#059669;
+    --primary-strong:#047857;   /* untuk bidang bertulisan putih (kontras 4.9:1) */
+    --secondary:#10B981;
+    --solar:#FBBF24;            /* aksen surya — dekoratif, tidak untuk teks kecil */
+    --solar-ink:#78350F;
+    --background:#ECFDF5;
+    --foreground:#064E3B;
+    --card:#FFFFFF;
+    --card-foreground:#064E3B;
+    --muted:#E8F1F3;
+    --muted-foreground:#475569;
+    --border:#A7F3D0;
+    --border-soft:#D5F2E3;
+    --destructive:#DC2626;
+    --ring:#059669;
+    --deep:#043A2C;
+
+    /* bentuk & bayangan organik */
+    --r-lg:24px;
+    --r-md:18px;
+    --r-sm:12px;
+    --shadow-soft:0 8px 32px rgba(6,78,59,.08);
+    --shadow-lift:0 14px 40px -18px rgba(4,58,44,.45);
+
+    --sans:'Plus Jakarta Sans',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:'Fira Code',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--sans);
+    background-color:var(--background);
+    background-image:
+      radial-gradient(760px 420px at 88% -8%, rgba(16,185,129,.16), transparent 62%),
+      radial-gradient(620px 380px at -6% 6%, rgba(251,191,36,.13), transparent 60%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+    background-attachment:fixed;
+    color:var(--foreground);
+    font-size:15px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid var(--ring);outline-offset:2px;border-radius:8px}
+  ::selection{background:var(--secondary);color:#fff}
+
+  /* ---------- header ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:40;
+    background:linear-gradient(135deg,var(--deep) 0%, #065F46 62%, #06765A 100%);
+    color:#fff;
+    box-shadow:0 10px 34px -20px rgba(4,58,44,.9);
+  }
+  .topbar::after{
+    content:"";display:block;height:4px;
+    background:linear-gradient(90deg,var(--secondary) 0%,var(--solar) 52%,#7DD3FC 100%);
+  }
+  .topbar-inner{
+    max-width:1240px;margin:0 auto;padding:16px 24px;
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:13px;margin-right:auto}
+  .brand-mark{
+    width:48px;height:48px;flex:none;
+    border-radius:56% 44% 48% 52% / 50% 52% 48% 50%;
+    background:#fff;display:grid;place-items:center;overflow:hidden;
+    font-family:var(--mono);font-weight:700;font-size:15px;color:var(--primary-strong);
+    box-shadow:0 6px 18px rgba(4,58,44,.32);
+  }
+  .brand-mark img{width:100%;height:100%;object-fit:cover;display:block}
+  .brand-mark.fallback{background:var(--solar);color:var(--solar-ink)}
+  .brand h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.06em;line-height:1.1}
+  .brand p{margin:2px 0 0;font-size:12.5px;color:rgba(236,253,245,.78);letter-spacing:.01em}
+  .topstats{display:flex;gap:9px;flex-wrap:wrap}
+  .tstat{
+    background:rgba(255,255,255,.12);
+    border:1px solid rgba(167,243,208,.28);
+    border-radius:var(--r-md);padding:7px 14px;min-width:76px;backdrop-filter:blur(4px);
+  }
+  .tstat b{display:block;font-family:var(--mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+  .tstat span{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:rgba(209,250,229,.75)}
+
+  /* ---------- tombol ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:1.5px solid var(--border);background:var(--card);color:var(--foreground);
+    padding:9px 16px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;
+    transition:transform .12s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+  }
+  .btn:hover{background:#F0FDF7;border-color:var(--secondary);box-shadow:0 4px 14px -6px rgba(5,150,105,.5)}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--primary-strong);border-color:transparent;color:#fff;box-shadow:0 8px 20px -10px rgba(4,120,87,.95)}
+  .btn-primary:hover{background:#036C4E;border-color:transparent;color:#fff}
+  .btn-dark{background:var(--deep);border-color:transparent;color:#fff}
+  .btn-dark:hover{background:#065F46;border-color:transparent;color:#fff}
+  .btn-ghost{background:transparent}
+  .btn-sm{padding:7px 13px;font-size:13px}
+  .btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+  .icon-btn{
+    border:none;background:transparent;cursor:pointer;color:var(--muted-foreground);
+    padding:5px 7px;border-radius:999px;font-size:14px;line-height:1;transition:all .15s ease;
+  }
+  .icon-btn:hover{background:#FEE2E2;color:var(--destructive)}
+
+  /* ---------- tata letak ---------- */
+  main{max-width:1240px;margin:0 auto;padding:26px 24px 60px}
+  .cols{display:grid;grid-template-columns:1fr 344px;gap:22px;align-items:start}
+  .card{
+    background:var(--card);border:1px solid var(--border-soft);border-radius:var(--r-lg);
+    box-shadow:var(--shadow-soft);overflow:hidden;
+  }
+  .card + .card{margin-top:22px}
+  .card-head{
+    padding:16px 20px;border-bottom:1px solid var(--border-soft);
+    display:flex;align-items:center;gap:11px;flex-wrap:wrap;
+    background:linear-gradient(180deg,#F7FEFB 0%,var(--card) 100%);
+  }
+  .card-head h2{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.01em;color:var(--foreground)}
+  .card-head h2::before{
+    content:"";display:inline-block;width:9px;height:9px;margin-right:9px;vertical-align:1px;
+    border-radius:60% 40% 55% 45% / 50%;background:var(--secondary);
+  }
+  .card-head .hint{font-size:12.5px;color:var(--muted-foreground);margin-left:auto}
+  .card-body{padding:20px}
+  .eyebrow{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--primary-strong);font-weight:600;
+  }
+
+  /* ---------- isian ---------- */
+  .field{margin-bottom:16px}
+  .field:last-child{margin-bottom:0}
+  label.lbl{display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:var(--foreground);letter-spacing:.01em}
+  .input,select.input,textarea.input{
+    width:100%;padding:10px 13px;border:1.5px solid var(--border);border-radius:var(--r-sm);
+    background:#F8FEFB;transition:border-color .18s ease, background .18s ease, box-shadow .18s ease;
+  }
+  .input::placeholder{color:#94A9A2}
+  .input:focus{background:#fff;border-color:var(--primary);box-shadow:0 0 0 4px rgba(5,150,105,.13);outline:none}
+  textarea.input{resize:vertical;min-height:92px;font-family:var(--mono);font-size:12.5px;line-height:1.7}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row > *{flex:1;min-width:0}
+  .row.tight{gap:8px}
+  .help{font-size:12px;color:var(--muted-foreground);margin:7px 0 0;line-height:1.5}
+  .seg{display:flex;border:1.5px solid var(--border);border-radius:999px;overflow:hidden;background:#F8FEFB}
+  .seg button{
+    flex:1;border:none;background:transparent;padding:9px 6px;cursor:pointer;
+    font-size:13px;font-weight:600;color:var(--muted-foreground);transition:all .18s ease;
+  }
+  .seg button[aria-pressed="true"]{background:var(--primary-strong);color:#fff}
+
+  /* ---------- tabel ---------- */
+  .table-wrap{max-height:430px;overflow:auto;border-top:1px solid var(--border-soft)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  thead th{
+    position:sticky;top:0;background:#F0FDF7;z-index:2;
+    text-align:left;padding:10px 14px;font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;
+    color:var(--primary-strong);font-weight:700;border-bottom:1px solid var(--border);
+  }
+  tbody td{padding:7px 14px;border-bottom:1px solid var(--border-soft);vertical-align:middle}
+  tbody tr:hover{background:#F7FEFB}
+  td.num{font-family:var(--mono);color:var(--muted-foreground);font-size:12px;width:50px;font-variant-numeric:tabular-nums}
+  td.act{width:46px;text-align:right}
+  .cell-input{width:100%;border:1.5px solid transparent;background:transparent;padding:5px 9px;border-radius:9px}
+  .cell-input:hover{border-color:var(--border)}
+  .cell-input:focus{background:#fff;border-color:var(--primary);outline:none}
+  select.cell-input{cursor:pointer;font-weight:600}
+  .empty{padding:48px 20px;text-align:center;color:var(--muted-foreground)}
+  .empty b{display:block;color:var(--foreground);font-size:15.5px;margin-bottom:5px}
+
+  /* ---------- chip ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;
+    padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:600;
+    background:var(--c-bg,var(--muted));color:var(--c-fg,var(--foreground));
+  }
+  .chip .dot{width:8px;height:8px;border-radius:60% 40% 55% 45% / 50%;background:var(--c-fg,var(--foreground));flex:none}
+  .chip .n{font-family:var(--mono);font-size:11.5px;opacity:.85;font-variant-numeric:tabular-nums}
+  .chip button{border:none;background:transparent;cursor:pointer;color:inherit;opacity:.5;padding:0 0 0 2px;font-size:13px}
+  .chip button:hover{opacity:1}
+
+  /* ---------- papan hasil ---------- */
+  .board-head{
+    display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;
+    margin:40px 0 16px;padding-bottom:14px;
+    border-bottom:2px solid var(--border);
+  }
+  .board-head h2{margin:3px 0 0;font-size:29px;font-weight:800;letter-spacing:-.03em;color:var(--foreground)}
+  .board-head .sub{font-size:13px;color:var(--muted-foreground);margin:4px 0 0}
+  .board-head .right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+  .verdict{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+  .vcard{
+    flex:1;min-width:172px;background:var(--card);border:1px solid var(--border-soft);
+    border-radius:var(--r-md);padding:14px 16px;box-shadow:var(--shadow-soft);
+    position:relative;overflow:hidden;
+  }
+  .vcard::before{
+    content:"";position:absolute;right:-26px;top:-26px;width:70px;height:70px;
+    border-radius:58% 42% 46% 54% / 52% 48% 52% 48%;background:rgba(16,185,129,.09);
+  }
+  .vcard b{display:block;font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--foreground)}
+  .vcard span{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted-foreground);font-weight:600}
+  .vcard.good b{color:var(--primary-strong)}
+  .vcard.warn b{color:#B45309}
+
+  /* matriks sebaran — elemen tanda tangan */
+  .matrix-scroll{overflow-x:auto;padding:4px 2px 10px}
+  table.matrix{border-collapse:separate;border-spacing:4px;font-size:13px;min-width:100%}
+  table.matrix th{
+    background:transparent;position:static;border:none;padding:4px 8px;
+    font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground);white-space:nowrap;
+  }
+  table.matrix th.rowhead{
+    text-align:right;font-size:12.5px;text-transform:none;letter-spacing:0;
+    color:var(--foreground);font-weight:600;padding-right:12px;
+  }
+  table.matrix td{padding:0;border:none;text-align:center}
+  table.matrix td .cell{
+    height:36px;min-width:40px;border-radius:11px;display:grid;place-items:center;
+    font-family:var(--mono);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;
+    background:var(--cell-bg,var(--muted));color:var(--cell-fg,var(--muted-foreground));
+  }
+  table.matrix td.total .cell{background:transparent;color:var(--muted-foreground);font-weight:700}
+  table.matrix tr.totals th.rowhead{color:var(--muted-foreground);font-weight:700}
+
+  .groups{display:grid;gap:18px;margin-top:24px;grid-template-columns:repeat(auto-fill,minmax(272px,1fr))}
+  .group{
+    background:var(--card);border:1px solid var(--border-soft);border-radius:var(--r-lg);
+    overflow:hidden;box-shadow:var(--shadow-soft);
+    animation:pop .5s cubic-bezier(.2,.9,.3,1) backwards;
+    transition:transform .2s ease, box-shadow .2s ease;
+  }
+  .group:hover{transform:translateY(-3px);box-shadow:var(--shadow-lift)}
+  @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.group{animation:none}.group:hover{transform:none}}
+  .group-head{
+    background:linear-gradient(120deg,var(--deep) 0%,#065F46 100%);
+    color:#fff;padding:13px 16px;display:flex;align-items:center;gap:11px;
+  }
+  .group-head .tag{
+    font-family:var(--mono);font-weight:700;font-size:15px;
+    background:var(--solar);color:var(--solar-ink);
+    border-radius:999px;padding:3px 12px;letter-spacing:-.01em;
+  }
+  .group-head .name{font-weight:700;font-size:14.5px;letter-spacing:-.01em}
+  .group-head .count{margin-left:auto;font-family:var(--mono);font-size:12px;color:rgba(209,250,229,.8)}
+  .group ol{margin:0;padding:8px 0;list-style:none}
+  .group li{
+    display:flex;align-items:center;gap:10px;padding:7px 16px;font-size:13.5px;
+    border-bottom:1px solid var(--border-soft);
+  }
+  .group li:last-child{border-bottom:none}
+  .group li .i{font-family:var(--mono);font-size:11px;color:var(--muted-foreground);width:17px;flex:none;font-variant-numeric:tabular-nums}
+  .group li .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .group li .w{
+    font-size:10.5px;font-weight:700;letter-spacing:.02em;padding:3px 9px;border-radius:999px;white-space:nowrap;
+    background:var(--c-bg);color:var(--c-fg);
+  }
+  .group-foot{padding:10px 14px;background:#F5FDF9;border-top:1px solid var(--border-soft);display:flex;flex-wrap:wrap;gap:6px}
+  .mini{
+    font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;
+    background:var(--c-bg);color:var(--c-fg);font-variant-numeric:tabular-nums;
+  }
+
+  /* ---------- lain-lain ---------- */
+  .notice{
+    border-left:4px solid var(--solar);background:#FFFBEB;padding:11px 14px;
+    border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:13px;color:var(--solar-ink);margin-top:13px;
+  }
+  .notice.bad{border-color:var(--destructive);background:#FEF2F2;color:#991B1B}
+  .seedbox{
+    display:flex;align-items:center;gap:9px;background:#F0FDF7;border:1.5px dashed var(--border);
+    border-radius:999px;padding:9px 16px;font-family:var(--mono);font-size:13px;color:var(--muted-foreground);
+  }
+  .seedbox b{font-weight:700;letter-spacing:.05em;color:var(--primary-strong)}
+  .divider{height:1px;background:var(--border-soft);margin:18px 0}
+  .toast-wrap{position:fixed;right:20px;bottom:20px;z-index:99;display:flex;flex-direction:column;gap:9px}
+  .toast{
+    background:var(--deep);color:#ECFDF5;padding:12px 17px;border-radius:var(--r-md);font-size:13.5px;
+    box-shadow:var(--shadow-lift);animation:slide .3s ease backwards;max-width:334px;
+    border-left:4px solid var(--secondary);
+  }
+  .toast.err{background:#7F1D1D;border-left-color:#FCA5A5}
+  @keyframes slide{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+  details.tool{border-top:1px solid var(--border-soft);padding-top:13px;margin-top:13px}
+  details.tool summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--primary-strong);list-style:none}
+  details.tool summary::-webkit-details-marker{display:none}
+  details.tool summary::before{content:"+ ";font-family:var(--mono)}
+  details.tool[open] summary::before{content:"– "}
+  details.tool > div{padding-top:13px}
+
+  @media (max-width:980px){
+    .cols{grid-template-columns:1fr}
+    main{padding:18px 16px 44px}
+    .topbar-inner{padding:14px 16px}
+    .brand p{display:none}
+    .board-head h2{font-size:23px}
+  }
+  .print-title{display:none}
+  @media print{
+    .topbar,.cols,.board-head .right,.toast-wrap{display:none !important}
+    body{background:#fff;background-image:none}
+    .print-title{display:block;padding:0 0 8px;border-bottom:2px solid var(--foreground);margin-bottom:8px}
+    .print-title b{display:block;font-size:20px;letter-spacing:.03em}
+    .print-title span{font-size:12px;color:var(--muted-foreground)}
+    .group{break-inside:avoid;box-shadow:none;border:1px solid #999}
+    .groups{grid-template-columns:repeat(3,1fr)}
+    .card{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" id="brand-mark">
+        <img id="brand-logo" alt="Logo SIPENGUNDI">
+      </div>
+      <div>
+        <h1>SIPENGUNDI</h1>
+        <p>Aplikasi Pembagian Tim</p>
+      </div>
+    </div>
+    <div class="topstats">
+      <div class="tstat"><b id="st-teams">0</b><span>Tim</span></div>
+      <div class="tstat"><b id="st-regions">0</b><span>Wilayah</span></div>
+      <div class="tstat"><b id="st-groups">12</b><span>Grup</span></div>
+    </div>
+    <button class="btn btn-primary" id="btn-draw">Acak grup</button>
+  </div>
+</header>
+
+<main>
+  <div class="cols">
+
+    <!-- ============ KIRI: DATA TIM ============ -->
+    <div>
+      <section class="card">
+        <div class="card-head">
+          <h2>Data tim</h2>
+          <span class="hint" id="data-hint">Belum ada tim</span>
+        </div>
+
+        <div class="card-body">
+          <div class="row tight">
+            <div style="flex:2.2">
+              <label class="lbl" for="in-name">Nama tim</label>
+              <input class="input" id="in-name" placeholder="Contoh: SDN Ulujami 06 A" autocomplete="off">
+            </div>
+            <div style="flex:1.6">
+              <label class="lbl" for="in-region">Asal wilayah</label>
+              <select class="input" id="in-region"></select>
+            </div>
+            <div style="flex:0 0 auto;display:flex;align-items:flex-end">
+              <button class="btn btn-dark" id="btn-add">Tambah</button>
+            </div>
+          </div>
+
+          <details class="tool" id="tool-bulk">
+            <summary>Tempel banyak tim sekaligus</summary>
+            <div>
+              <textarea class="input" id="in-bulk" placeholder="Satu tim per baris — format: Nama Tim, Wilayah&#10;&#10;Garuda Muda A, Jakarta Selatan&#10;Garuda Muda B, Jakarta Timur&#10;Elang Laut, Kepulauan Seribu"></textarea>
+              <p class="help">Pemisah bisa koma, titik koma, atau tab. Wilayah baru akan ditambahkan otomatis ke daftar.</p>
+              <button class="btn btn-dark btn-sm" id="btn-bulk" style="margin-top:8px">Proses daftar</button>
+            </div>
+          </details>
+
+          <details class="tool" id="tool-excel">
+            <summary>Impor dari Excel</summary>
+            <div>
+              <p class="help" style="margin-top:0">File .xlsx / .xls / .csv dengan dua kolom: <b>Nama Tim</b> dan <b>Wilayah</b>. Baris judul boleh ada atau tidak.</p>
+              <div class="row tight" style="margin-top:10px">
+                <button class="btn btn-sm" id="btn-template">Unduh template Excel</button>
+                <button class="btn btn-dark btn-sm" id="btn-import">Pilih file Excel</button>
+              </div>
+              <input type="file" id="file-input" accept=".xlsx,.xls,.csv" hidden>
+            </div>
+          </details>
+
+          <details class="tool" id="tool-dummy">
+            <summary>Buat data contoh</summary>
+            <div>
+              <div class="row tight">
+                <div><label class="lbl" for="in-dummy-n">Jumlah peserta</label><input class="input" id="in-dummy-n" type="number" min="1" max="2000" value="200"></div>
+                <div><label class="lbl" for="in-dummy-r">Jumlah wilayah</label><input class="input" id="in-dummy-r" type="number" min="1" max="30" value="10"></div>
+                <div style="flex:0 0 auto;display:flex;align-items:flex-end"><button class="btn btn-sm" id="btn-dummy">Buat</button></div>
+              </div>
+              <p class="help">Mengganti seluruh daftar tim dengan data contoh bernomor, terbagi rata ke setiap wilayah.</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="card-head" style="border-top:1px solid var(--border-soft);border-bottom:none">
+          <input class="input" id="in-search" placeholder="Cari nama tim atau wilayah…" style="max-width:280px">
+          <button class="btn btn-ghost btn-sm" id="btn-clear" style="margin-left:auto">Hapus semua tim</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Nama tim</th><th style="width:34%">Asal wilayah</th><th></th></tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+          <div class="empty" id="empty-state">
+            <b>Belum ada tim terdaftar</b>
+            Tambahkan satu per satu, tempel dari daftar, impor Excel, atau buat data contoh.
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ KANAN: PENGATURAN ============ -->
+    <div>
+      <section class="card">
+        <div class="card-head"><h2>Pengaturan undian</h2></div>
+        <div class="card-body">
+          <div class="field">
+            <label class="lbl" for="in-groups">Jumlah grup</label>
+            <input class="input" id="in-groups" type="number" min="2" max="60" value="12">
+            <p class="help" id="size-preview">—</p>
+          </div>
+
+          <div class="field">
+            <label class="lbl">Penamaan grup</label>
+            <div class="seg" id="seg-naming">
+              <button type="button" data-mode="letter" aria-pressed="true">Grup A, B, C…</button>
+              <button type="button" data-mode="number" aria-pressed="false">Grup 1, 2, 3…</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="lbl" for="in-seed">Kode undian (seed)</label>
+            <div class="row tight">
+              <input class="input" id="in-seed" placeholder="Kosongkan untuk acak" style="font-family:var(--mono)">
+              <button class="btn btn-sm" id="btn-newseed" style="flex:0 0 auto">Baru</button>
+            </div>
+            <p class="help">Kode yang sama selalu menghasilkan undian yang sama — berguna untuk diumumkan ke peserta sebagai bukti hasil tidak diubah.</p>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="field">
+            <label class="lbl">Daftar wilayah</label>
+            <div class="chips" id="region-chips"></div>
+            <div class="row tight" style="margin-top:10px">
+              <input class="input" id="in-newregion" placeholder="Tambah wilayah baru">
+              <button class="btn btn-sm" id="btn-addregion" style="flex:0 0 auto">Tambah</button>
+            </div>
+          </div>
+
+          <div id="config-notice"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Ekspor</h2></div>
+        <div class="card-body">
+          <div class="row tight">
+            <button class="btn btn-sm" id="btn-export-data">Data tim (Excel)</button>
+            <button class="btn btn-sm" id="btn-export-result" disabled>Hasil undian (Excel)</button>
+          </div>
+          <div class="row tight" style="margin-top:8px">
+            <button class="btn btn-sm" id="btn-copy" disabled>Salin hasil sebagai teks</button>
+            <button class="btn btn-sm" id="btn-print" disabled>Cetak / PDF</button>
+          </div>
+          <p class="help">Jika Excel tidak tersedia (mis. dibuka tanpa internet), file otomatis diunduh sebagai CSV yang tetap bisa dibuka di Excel.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Sesi kerja</h2>
+          <span class="hint" id="autosave-status">—</span>
+        </div>
+        <div class="card-body">
+          <p class="help" style="margin-top:0">Simpan seluruh isi aplikasi — daftar tim, daftar wilayah, jumlah grup, kode undian, dan hasil terakhir — ke satu file di komputer Anda. Buka lagi kapan saja untuk melanjutkan.</p>
+          <div class="row tight" style="margin-top:10px">
+            <button class="btn btn-dark btn-sm" id="btn-save-session">Simpan sesi ke file</button>
+            <button class="btn btn-sm" id="btn-open-session">Buka file sesi</button>
+          </div>
+          <input type="file" id="session-input" accept=".json,application/json" hidden>
+          <div class="divider"></div>
+          <div class="field" style="margin-bottom:0">
+            <label class="lbl" for="in-eventname">Nama kegiatan</label>
+            <input class="input" id="in-eventname" placeholder="Contoh: O2SN Tingkat Provinsi 2026" autocomplete="off">
+            <p class="help">Dipakai sebagai nama file sesi dan judul pada hasil cetak.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ HASIL ============ -->
+  <div class="print-title" id="print-title"></div>
+  <div id="result-area"></div>
+</main>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+const DEFAULT_REGIONS = [
+  "Jakarta Pusat","Jakarta Utara","Jakarta Barat",
+  "Jakarta Selatan","Jakarta Timur","Kepulauan Seribu"
+];
+
+const PALETTE = [
+  {fg:"#065F46",bg:"#D1FAE5"}, {fg:"#0369A1",bg:"#DDEFFB"},
+  {fg:"#9A3412",bg:"#FBE8DC"}, {fg:"#6D28D9",bg:"#EBE4FB"},
+  {fg:"#854D0E",bg:"#FBF0D3"}, {fg:"#0F766E",bg:"#D6F2EF"},
+  {fg:"#9D174D",bg:"#FBE1EC"}, {fg:"#3F6212",bg:"#E7F3D2"},
+  {fg:"#1E40AF",bg:"#E0E8FB"}, {fg:"#7C2D12",bg:"#F7E4DA"},
+  {fg:"#0E7490",bg:"#D6EFF5"}, {fg:"#4D7C0F",bg:"#EDF6DA"}
+];
+
+/* Logo dimuat dari URL gambar langsung; kalau gagal dipakai monogram teks. */
+const LOGO_SOURCES = [
+  "https://github.com/ironmen77/portal-sat-pjok/blob/main/ChatGPT%20Image%2029%20Agu%202026,%2015.01.32.png?raw=true"
+];
+
+const SESSION_KEY = "sipengundi:sesi-terakhir";
+
+const state = {
+  teams: [],            // {id, name, region}
+  regions: DEFAULT_REGIONS.slice(),
+  groupCount: 12,
+  naming: "letter",
+  seed: "",
+  eventName: "",
+  result: null,
+  search: "",
+  nextId: 1
+};
+let ready = false;
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const el = (t,c) => { const n=document.createElement(t); if(c) n.className=c; return n; };
+const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+
+function toast(msg, isErr){
+  const t = el("div","toast" + (isErr ? " err" : ""));
+  t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(() => { t.style.transition="opacity .3s"; t.style.opacity="0"; setTimeout(()=>t.remove(),320); }, 3200);
+}
+
+function regionColor(region){
+  const i = state.regions.indexOf(region);
+  return PALETTE[(i < 0 ? hashStr(region) : i) % PALETTE.length];
+}
+function hashStr(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31 + s.charCodeAt(i))>>>0; return h; }
+
+function groupLabel(i){
+  if(state.naming === "number") return String(i+1);
+  let n = i, s = "";
+  do { s = String.fromCharCode(65 + (n % 26)) + s; n = Math.floor(n/26) - 1; } while(n >= 0);
+  return s;
+}
+
+/* Seeded PRNG (mulberry32) — hasil bisa direproduksi dari kode undian */
+function mulberry32(a){
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function makeSeedCode(){
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let s = "";
+  for(let i=0;i<3;i++) s += A[Math.floor(Math.random()*A.length)];
+  s += "-";
+  for(let i=0;i<4;i++) s += A[Math.floor(Math.random()*A.length)];
+  return s;
+}
+function shuffle(arr, rnd){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j = Math.floor(rnd()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; }
+  return a;
+}
+
+/* =====================================================================
+   ALGORITMA UNDIAN BERIMBANG
+   Untuk tiap wilayah (diproses dari yang terbanyak), setiap tim
+   ditempatkan ke grup dengan prioritas:
+     1. jumlah tim dari wilayah yang sama paling sedikit  -> sebaran wilayah merata
+     2. jumlah anggota grup paling sedikit                -> ukuran grup merata
+     3. undian acak                                       -> tidak ada urutan tetap
+   Hasilnya: tiap wilayah tersebar floor(n/k) atau ceil(n/k) per grup.
+   ===================================================================== */
+function drawGroups(teams, k, seedStr){
+  const rnd = mulberry32(hashStr(seedStr) || 1);
+  const groups = Array.from({length:k}, () => []);
+  const sizes  = new Array(k).fill(0);
+
+  const byRegion = new Map();
+  for(const t of teams){
+    if(!byRegion.has(t.region)) byRegion.set(t.region, []);
+    byRegion.get(t.region).push(t);
+  }
+  const regions = [...byRegion.keys()].sort((a,b) => byRegion.get(b).length - byRegion.get(a).length || a.localeCompare(b));
+
+  for(const region of regions){
+    const members = shuffle(byRegion.get(region), rnd);
+    const rCount = new Array(k).fill(0);
+    for(const team of members){
+      let best = -1, bestKey = null;
+      for(let g=0; g<k; g++){
+        const key = [rCount[g], sizes[g], rnd()];
+        if(best === -1 || key[0] < bestKey[0] ||
+          (key[0] === bestKey[0] && (key[1] < bestKey[1] ||
+          (key[1] === bestKey[1] && key[2] < bestKey[2])))){
+          best = g; bestKey = key;
+        }
+      }
+      groups[best].push(team);
+      rCount[best]++; sizes[best]++;
+    }
+  }
+
+  // urutkan tampilan tiap grup secara acak agar tidak terbaca per wilayah
+  return groups.map(g => shuffle(g, rnd));
+}
+
+/* =====================================================================
+   RENDER: DATA
+   ===================================================================== */
+function renderRegionSelect(){
+  const sel = $("#in-region");
+  const cur = sel.value;
+  sel.innerHTML = "";
+  state.regions.forEach(r => {
+    const o = el("option"); o.value = r; o.textContent = r; sel.appendChild(o);
+  });
+  if(state.regions.includes(cur)) sel.value = cur;
+}
+
+function renderRegionChips(){
+  const box = $("#region-chips");
+  box.innerHTML = "";
+  const counts = {};
+  state.teams.forEach(t => counts[t.region] = (counts[t.region]||0)+1);
+  state.regions.forEach(r => {
+    const c = regionColor(r);
+    const chip = el("span","chip");
+    chip.style.setProperty("--c-bg", c.bg);
+    chip.style.setProperty("--c-fg", c.fg);
+    chip.innerHTML = '<span class="dot"></span>' + esc(r) + ' <span class="n">' + (counts[r]||0) + '</span>';
+    const x = el("button"); x.type="button"; x.textContent="×";
+    x.title = "Hapus wilayah dari daftar";
+    x.addEventListener("click", () => {
+      if(counts[r]){ toast("Wilayah " + r + " masih dipakai " + counts[r] + " tim.", true); return; }
+      state.regions = state.regions.filter(v => v !== r);
+      renderAll();
+    });
+    chip.appendChild(x);
+    box.appendChild(chip);
+  });
+  if(!state.regions.length) box.innerHTML = '<span class="help">Belum ada wilayah.</span>';
+}
+
+function renderTable(){
+  const tb = $("#tbody");
+  tb.innerHTML = "";
+  const q = state.search.trim().toLowerCase();
+  const rows = state.teams.filter(t => !q || t.name.toLowerCase().includes(q) || t.region.toLowerCase().includes(q));
+
+  $("#empty-state").style.display = state.teams.length ? "none" : "block";
+
+  const frag = document.createDocumentFragment();
+  rows.forEach((t) => {
+    const tr = el("tr");
+    tr.dataset.id = t.id;
+
+    const td0 = el("td","num"); td0.textContent = state.teams.indexOf(t)+1;
+
+    const td1 = el("td");
+    const inp = el("input","cell-input"); inp.value = t.name; inp.dataset.role = "name";
+    td1.appendChild(inp);
+
+    const td2 = el("td");
+    const sel = el("select","cell-input"); sel.dataset.role = "region";
+    state.regions.forEach(r => { const o = el("option"); o.value=r; o.textContent=r; sel.appendChild(o); });
+    if(!state.regions.includes(t.region)){ const o=el("option"); o.value=t.region; o.textContent=t.region; sel.appendChild(o); }
+    sel.value = t.region;
+    const c = regionColor(t.region);
+    sel.style.color = c.fg;
+    td2.appendChild(sel);
+
+    const td3 = el("td","act");
+    const del = el("button","icon-btn"); del.type="button"; del.textContent="✕"; del.title="Hapus tim"; del.dataset.role="del";
+    td3.appendChild(del);
+
+    tr.append(td0, td1, td2, td3);
+    frag.appendChild(tr);
+  });
+  tb.appendChild(frag);
+
+  const hint = $("#data-hint");
+  if(!state.teams.length) hint.textContent = "Belum ada tim";
+  else if(q) hint.textContent = rows.length + " dari " + state.teams.length + " tim";
+  else hint.textContent = state.teams.length + " tim terdaftar";
+}
+
+function renderStats(){
+  const regionsUsed = new Set(state.teams.map(t => t.region));
+  $("#st-teams").textContent = state.teams.length;
+  $("#st-regions").textContent = regionsUsed.size;
+  $("#st-groups").textContent = state.groupCount;
+
+  const n = state.teams.length, k = state.groupCount;
+  const prev = $("#size-preview");
+  if(!n) prev.textContent = "Isi data tim dulu untuk melihat perkiraan ukuran grup.";
+  else{
+    const base = Math.floor(n/k), rem = n % k;
+    prev.textContent = rem === 0
+      ? "Perkiraan: " + k + " grup × " + base + " tim."
+      : "Perkiraan: " + rem + " grup berisi " + (base+1) + " tim, " + (k-rem) + " grup berisi " + base + " tim.";
+  }
+
+  const notice = $("#config-notice");
+  notice.innerHTML = "";
+  const msgs = [];
+  if(n && k > n) msgs.push({bad:true, txt:"Jumlah grup lebih banyak daripada jumlah tim. Sebagian grup akan kosong."});
+  const maxRegion = Math.max(0, ...[...regionsUsed].map(r => state.teams.filter(t=>t.region===r).length));
+  if(n && maxRegion > 0 && Math.ceil(maxRegion/k) >= 3)
+    msgs.push({bad:false, txt:"Ada wilayah dengan " + maxRegion + " tim — minimal " + Math.ceil(maxRegion/k) + " tim wilayah tersebut akan berada di satu grup. Tambah jumlah grup untuk sebaran lebih tipis."});
+  msgs.forEach(m => {
+    const d = el("div","notice" + (m.bad ? " bad" : ""));
+    d.textContent = m.txt;
+    notice.appendChild(d);
+  });
+}
+
+function renderAll(){
+  renderRegionSelect();
+  renderRegionChips();
+  renderTable();
+  renderStats();
+  renderPrintTitle();
+  scheduleAutosave();
+}
+
+/* =====================================================================
+   RENDER: HASIL
+   ===================================================================== */
+function renderResult(){
+  const area = $("#result-area");
+  const res = state.result;
+  renderPrintTitle();
+  if(!res){ area.innerHTML = ""; return; }
+
+  const { groups, seed, at } = res;
+  const regionsUsed = [...new Set(state.teams.map(t => t.region))]
+      .sort((a,b) => state.regions.indexOf(a) - state.regions.indexOf(b));
+
+  const sizes = groups.map(g => g.length);
+  const minS = Math.min(...sizes), maxS = Math.max(...sizes);
+
+  // matriks wilayah x grup
+  const matrix = regionsUsed.map(r => groups.map(g => g.filter(t => t.region === r).length));
+  let maxPerCell = 0;
+  matrix.forEach(row => row.forEach(v => { if(v > maxPerCell) maxPerCell = v; }));
+
+  area.innerHTML = "";
+
+  const head = el("div","board-head");
+  head.innerHTML =
+    '<div><div class="eyebrow">Hasil undian</div>' +
+    '<h2>Pembagian ' + groups.length + ' grup</h2>' +
+    '<p class="sub">' + state.teams.length + ' tim · ' + regionsUsed.length + ' wilayah · diundi ' + at + '</p></div>';
+  const right = el("div","right");
+  const seedbox = el("div","seedbox");
+  seedbox.innerHTML = 'Kode undian <b>' + esc(seed) + '</b>';
+  right.appendChild(seedbox);
+  head.appendChild(right);
+  area.appendChild(head);
+
+  const verdict = el("div","verdict");
+  verdict.innerHTML =
+    '<div class="vcard"><b>' + state.teams.length + '</b><span>Tim terbagi</span></div>' +
+    '<div class="vcard"><b>' + (minS === maxS ? minS : minS + "–" + maxS) + '</b><span>Tim per grup</span></div>' +
+    '<div class="vcard ' + (maxPerCell <= 2 ? "good" : "") + '"><b>' + maxPerCell + '</b><span>Maks. tim sewilayah dalam 1 grup</span></div>' +
+    '<div class="vcard ' + (maxS - minS <= 1 ? "good" : "warn") + '"><b>' + (maxS - minS) + '</b><span>Selisih ukuran grup</span></div>';
+  area.appendChild(verdict);
+
+  // ---- matriks heatmap ----
+  const mcard = el("section","card");
+  mcard.innerHTML = '<div class="card-head"><h2>Matriks sebaran wilayah</h2><span class="hint">Warna makin pekat = makin banyak tim wilayah itu dalam satu grup</span></div>';
+  const mbody = el("div","card-body");
+  const scroll = el("div","matrix-scroll");
+  const tbl = el("table","matrix");
+
+  let thead = "<thead><tr><th class='rowhead'></th>";
+  groups.forEach((g,i) => thead += "<th>" + groupLabel(i) + "</th>");
+  thead += "<th>Total</th></tr></thead>";
+
+  let tbody = "<tbody>";
+  regionsUsed.forEach((r, ri) => {
+    const c = regionColor(r);
+    tbody += "<tr><th class='rowhead'>" + esc(r) + "</th>";
+    let tot = 0;
+    matrix[ri].forEach(v => {
+      tot += v;
+      const alpha = maxPerCell ? (0.14 + 0.72 * (v / maxPerCell)) : 0;
+      const style = v === 0
+        ? "background:#F4F6F8;color:#B4BEC9"
+        : "background:" + hexA(c.fg, alpha) + ";color:" + (alpha > .55 ? "#fff" : c.fg);
+      tbody += "<td><div class='cell' style=\"" + style + "\">" + v + "</div></td>";
+    });
+    tbody += "<td class='total'><div class='cell'>" + tot + "</div></td></tr>";
+  });
+  tbody += "<tr class='totals'><th class='rowhead'>Total tim</th>";
+  sizes.forEach(s => tbody += "<td class='total'><div class='cell'>" + s + "</div></td>");
+  tbody += "<td class='total'><div class='cell'>" + state.teams.length + "</div></td></tr></tbody>";
+
+  tbl.innerHTML = thead + tbody;
+  scroll.appendChild(tbl);
+  mbody.appendChild(scroll);
+  mcard.appendChild(mbody);
+  area.appendChild(mcard);
+
+  // ---- kartu grup ----
+  const wrap = el("div","groups");
+  groups.forEach((g, i) => {
+    const card = el("div","group");
+    card.style.animationDelay = Math.min(i * 35, 600) + "ms";
+
+    const gh = el("div","group-head");
+    gh.innerHTML = '<span class="tag">' + groupLabel(i) + '</span><span class="name">Grup ' + groupLabel(i) + '</span><span class="count">' + g.length + ' tim</span>';
+    card.appendChild(gh);
+
+    const ol = el("ol");
+    g.forEach((t, j) => {
+      const c = regionColor(t.region);
+      const li = el("li");
+      li.innerHTML = '<span class="i">' + (j+1) + '</span><span class="t">' + esc(t.name) + '</span>' +
+        '<span class="w" style="--c-bg:' + c.bg + ';--c-fg:' + c.fg + '">' + esc(shortRegion(t.region)) + '</span>';
+      ol.appendChild(li);
+    });
+    card.appendChild(ol);
+
+    const counts = {};
+    g.forEach(t => counts[t.region] = (counts[t.region]||0)+1);
+    const foot = el("div","group-foot");
+    Object.keys(counts).sort((a,b) => state.regions.indexOf(a)-state.regions.indexOf(b)).forEach(r => {
+      const c = regionColor(r);
+      const m = el("span","mini");
+      m.style.setProperty("--c-bg", c.bg); m.style.setProperty("--c-fg", c.fg);
+      m.textContent = shortRegion(r) + " " + counts[r];
+      foot.appendChild(m);
+    });
+    card.appendChild(foot);
+    wrap.appendChild(card);
+  });
+  area.appendChild(wrap);
+}
+
+function hexA(hex, a){
+  const h = hex.replace("#","");
+  const r = parseInt(h.substring(0,2),16), g = parseInt(h.substring(2,4),16), b = parseInt(h.substring(4,6),16);
+  return "rgba(" + r + "," + g + "," + b + "," + a.toFixed(3) + ")";
+}
+function shortRegion(r){
+  const m = r.match(/^Jakarta\s+(\w+)/i);
+  if(m) return "Jak " + m[1];
+  if(/kepulauan seribu/i.test(r)) return "Kep. Seribu";
+  return r.length > 14 ? r.slice(0,13) + "…" : r;
+}
+
+/* =====================================================================
+   LOGO
+   ===================================================================== */
+function loadLogo(){
+  const img = $("#brand-logo"), mark = $("#brand-mark");
+  let i = 0;
+  img.addEventListener("error", () => {
+    i++;
+    if(i < LOGO_SOURCES.length){ img.src = LOGO_SOURCES[i]; return; }
+    img.remove();
+    mark.classList.add("fallback");
+    mark.textContent = "SP";
+  });
+  img.referrerPolicy = "no-referrer";
+  img.src = LOGO_SOURCES[0];
+}
+
+function renderPrintTitle(){
+  const box = $("#print-title");
+  const ev = state.eventName.trim();
+  box.innerHTML = "<b>SIPENGUNDI — Hasil Pembagian Tim</b>" +
+    "<span>" + (ev ? esc(ev) + " · " : "") +
+    (state.result ? "Kode undian " + esc(state.result.seed) + " · " + esc(state.result.at) : "") + "</span>";
+}
+
+/* =====================================================================
+   SESI: SIMPAN & BUKA FILE LOKAL
+   ===================================================================== */
+function slug(s){
+  return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40);
+}
+
+function buildSession(){
+  const idx = new Map(state.teams.map((t,i) => [t.id, i]));
+  return {
+    app: "SIPENGUNDI",
+    version: 1,
+    savedAt: new Date().toISOString(),
+    eventName: state.eventName,
+    regions: state.regions.slice(),
+    groupCount: state.groupCount,
+    naming: state.naming,
+    seed: $("#in-seed").value.trim(),
+    teams: state.teams.map(t => ({ name: t.name, region: t.region })),
+    result: state.result ? {
+      seed: state.result.seed,
+      at: state.result.at,
+      groups: state.result.groups.map(g => g.map(t => idx.has(t.id) ? idx.get(t.id) : -1).filter(v => v >= 0))
+    } : null
+  };
+}
+
+function applySession(data){
+  if(!data || typeof data !== "object" || !Array.isArray(data.teams))
+    throw new Error("Struktur file tidak dikenali");
+
+  state.regions = Array.isArray(data.regions) && data.regions.length
+    ? data.regions.map(String) : DEFAULT_REGIONS.slice();
+  state.teams = [];
+  state.nextId = 1;
+  data.teams.forEach(t => {
+    if(!t) return;
+    const name = String(t.name ?? "").trim();
+    const region = String(t.region ?? "").trim();
+    if(name) addTeam(name, region, true);
+  });
+
+  const k = parseInt(data.groupCount);
+  state.groupCount = isNaN(k) ? 12 : Math.max(2, Math.min(60, k));
+  state.naming = data.naming === "number" ? "number" : "letter";
+  state.eventName = String(data.eventName ?? "");
+
+  $("#in-groups").value = state.groupCount;
+  $("#in-seed").value = String(data.seed ?? "");
+  $("#in-eventname").value = state.eventName;
+  [...$("#seg-naming").children].forEach(x =>
+    x.setAttribute("aria-pressed", String(x.dataset.mode === state.naming)));
+
+  state.result = null;
+  const r = data.result;
+  if(r && Array.isArray(r.groups)){
+    const groups = r.groups.map(g => (Array.isArray(g) ? g : [])
+      .map(i => state.teams[i]).filter(Boolean));
+    const placed = groups.reduce((a,g) => a + g.length, 0);
+    if(placed === state.teams.length && groups.length >= 2)
+      state.result = { groups, seed: String(r.seed ?? "—"), at: String(r.at ?? "") };
+  }
+
+  renderAll(); renderResult(); updateExportButtons();
+  return state.teams.length;
+}
+
+function saveSession(){
+  if(!state.teams.length && !state.eventName.trim()){
+    toast("Belum ada yang bisa disimpan. Tambahkan data tim dulu.", true); return;
+  }
+  const name = "sipengundi-" + (slug(state.eventName) || "sesi") + "-" + stamp() + ".json";
+  downloadBlob(JSON.stringify(buildSession(), null, 2), name, "application/json");
+  toast("Sesi disimpan sebagai " + name);
+}
+
+function openSessionFile(file){
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const n = applySession(JSON.parse(e.target.result));
+      toast("Sesi dibuka — " + n + " tim dimuat.");
+    } catch(err){
+      console.error(err);
+      toast("File sesi tidak bisa dibaca. Pastikan file .json hasil simpanan SIPENGUNDI.", true);
+    }
+  };
+  reader.onerror = () => toast("Gagal membaca file.", true);
+  reader.readAsText(file);
+}
+
+/* Pemulihan otomatis: sesi terakhir disimpan di browser supaya tidak
+   hilang saat tab tertutup. Tetap sementara — file .json adalah
+   simpanan permanennya. */
+let autosaveTimer = null;
+function scheduleAutosave(){
+  if(!ready) return;
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(doAutosave, 800);
+}
+function doAutosave(){
+  try{
+    if(typeof window.storage === "undefined" || !window.storage) return;
+    Promise.resolve(window.storage.set(SESSION_KEY, JSON.stringify(buildSession())))
+      .then(() => setAutosaveStatus("Tersimpan sementara di browser"))
+      .catch(() => {});
+  } catch(e){ /* penyimpanan browser tidak tersedia — abaikan */ }
+}
+function setAutosaveStatus(txt){ $("#autosave-status").textContent = txt; }
+
+function restoreAutosave(){
+  try{
+    if(typeof window.storage === "undefined" || !window.storage){
+      setAutosaveStatus("Simpan ke file agar data aman"); return;
+    }
+    Promise.resolve(window.storage.get(SESSION_KEY)).then(res => {
+      if(!res || !res.value) { setAutosaveStatus("Belum ada sesi tersimpan"); return; }
+      const data = JSON.parse(res.value);
+      if(!data.teams || !data.teams.length){ setAutosaveStatus("Belum ada sesi tersimpan"); return; }
+      applySession(data);
+      setAutosaveStatus("Sesi terakhir dipulihkan");
+      toast("Sesi terakhir dipulihkan — " + state.teams.length + " tim.");
+    }).catch(() => setAutosaveStatus("Simpan ke file agar data aman"));
+  } catch(e){ setAutosaveStatus("Simpan ke file agar data aman"); }
+}
+
+/* =====================================================================
+   AKSI DATA
+   ===================================================================== */
+function addTeam(name, region, silent){
+  name = String(name||"").trim();
+  region = String(region||"").trim();
+  if(!name) return false;
+  if(!region) region = state.regions[0] || "Tanpa wilayah";
+  if(!state.regions.includes(region)) state.regions.push(region);
+  state.teams.push({ id: state.nextId++, name, region });
+  if(!silent) renderAll();
+  return true;
+}
+
+function parseBulk(text){
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let ok = 0;
+  lines.forEach(line => {
+    const parts = line.split(/\t|;|,/).map(s => s.trim()).filter(s => s.length);
+    if(!parts.length) return;
+    const name = parts[0];
+    const region = parts[1] || "";
+    if(/^(nama|no|team)/i.test(name) && parts[1] && /wilayah|asal|region/i.test(parts[1])) return; // header
+    if(addTeam(name, region, true)) ok++;
+  });
+  renderAll();
+  return ok;
+}
+
+function generateDummy(n, r){
+  const base = state.regions.slice(0, r);
+  while(base.length < r) base.push("Wilayah " + (base.length + 1));
+  state.regions = Array.from(new Set(state.regions.concat(base)));
+  state.teams = [];
+  state.nextId = 1;
+  for(let i=0;i<n;i++){
+    const region = base[i % r];
+    addTeam("Tim " + String(i+1).padStart(3,"0"), region, true);
+  }
+  state.result = null;
+  renderAll(); renderResult(); updateExportButtons();
+}
+
+/* =====================================================================
+   EKSPOR
+   ===================================================================== */
+function hasXLSX(){ return typeof XLSX !== "undefined" && XLSX && XLSX.utils; }
+
+function downloadBlob(content, filename, type){
+  const blob = new Blob([content], {type: type || "text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = el("a"); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function toCSV(rows){
+  return "\uFEFF" + rows.map(r => r.map(c => {
+    const s = c === null || c === undefined ? "" : String(c);
+    return /[",;\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  }).join(";")).join("\n");
+}
+function stamp(){
+  const d = new Date(), p = x => String(x).padStart(2,"0");
+  return d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes());
+}
+
+function exportTemplate(){
+  const rows = [
+    ["Nama Tim","Wilayah"],
+    ["SDN Contoh 01 A","Jakarta Pusat"],
+    ["SDN Contoh 02 B","Jakarta Selatan"],
+    ["SDN Contoh 03 C","Kepulauan Seribu"]
+  ];
+  if(hasXLSX()){
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [{wch:34},{wch:22}];
+    XLSX.utils.book_append_sheet(wb, ws, "Data Tim");
+    XLSX.writeFile(wb, "sipengundi-template-data-tim.xlsx");
+  } else {
+    downloadBlob(toCSV(rows), "sipengundi-template-data-tim.csv");
+  }
+  toast("Template diunduh.");
+}
+
+function exportData(){
+  if(!state.teams.length){ toast("Belum ada tim untuk diekspor.", true); return; }
+  const rows = [["No","Nama Tim","Wilayah"]];
+  state.teams.forEach((t,i) => rows.push([i+1, t.name, t.region]));
+  if(hasXLSX()){
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [{wch:6},{wch:34},{wch:22}];
+    XLSX.utils.book_append_sheet(wb, ws, "Data Tim");
+    XLSX.writeFile(wb, "sipengundi-data-tim-" + stamp() + ".xlsx");
+  } else {
+    downloadBlob(toCSV(rows), "sipengundi-data-tim-" + stamp() + ".csv");
+  }
+  toast("Data tim diekspor.");
+}
+
+function exportResult(){
+  const res = state.result;
+  if(!res){ toast("Belum ada hasil undian.", true); return; }
+  const { groups, seed, at } = res;
+
+  const flat = [["No","Nama Tim","Wilayah","Grup"]];
+  let n = 1;
+  groups.forEach((g,i) => g.forEach(t => flat.push([n++, t.name, t.region, "Grup " + groupLabel(i)])));
+
+  const maxLen = Math.max(...groups.map(g => g.length));
+  const perGroup = [];
+  perGroup.push(groups.map((g,i) => "Grup " + groupLabel(i)));
+  for(let r=0;r<maxLen;r++) perGroup.push(groups.map(g => g[r] ? g[r].name + " (" + shortRegion(g[r].region) + ")" : ""));
+
+  const regionsUsed = [...new Set(state.teams.map(t => t.region))]
+      .sort((a,b) => state.regions.indexOf(a) - state.regions.indexOf(b));
+  const mat = [["Wilayah"].concat(groups.map((g,i) => "Grup " + groupLabel(i))).concat(["Total"])];
+  regionsUsed.forEach(r => {
+    const row = [r]; let tot = 0;
+    groups.forEach(g => { const v = g.filter(t=>t.region===r).length; row.push(v); tot += v; });
+    row.push(tot); mat.push(row);
+  });
+  const totRow = ["Total tim"]; groups.forEach(g => totRow.push(g.length)); totRow.push(state.teams.length);
+  mat.push(totRow);
+  mat.push([]);
+  mat.push(["Kode undian", seed]);
+  mat.push(["Waktu undian", at]);
+
+  if(hasXLSX()){
+    const wb = XLSX.utils.book_new();
+    const w1 = XLSX.utils.aoa_to_sheet(flat); w1["!cols"]=[{wch:6},{wch:34},{wch:22},{wch:12}];
+    const w2 = XLSX.utils.aoa_to_sheet(perGroup); w2["!cols"]=groups.map(()=>({wch:26}));
+    const w3 = XLSX.utils.aoa_to_sheet(mat); w3["!cols"]=[{wch:22}].concat(groups.map(()=>({wch:8}))).concat([{wch:8}]);
+    XLSX.utils.book_append_sheet(wb, w1, "Hasil Undian");
+    XLSX.utils.book_append_sheet(wb, w2, "Per Grup");
+    XLSX.utils.book_append_sheet(wb, w3, "Matriks Sebaran");
+    XLSX.writeFile(wb, "sipengundi-hasil-undian-" + stamp() + ".xlsx");
+  } else {
+    downloadBlob(toCSV(flat.concat([[]]).concat(mat)), "sipengundi-hasil-undian-" + stamp() + ".csv");
+  }
+  toast("Hasil undian diekspor.");
+}
+
+function copyResult(){
+  const res = state.result;
+  if(!res) return;
+  const lines = ["SIPENGUNDI — HASIL PEMBAGIAN TIM", (state.eventName.trim() ? state.eventName.trim() : "Undian grup"), "Kode undian " + res.seed + " · " + res.at, ""];
+  res.groups.forEach((g,i) => {
+    lines.push("GRUP " + groupLabel(i) + " (" + g.length + " tim)");
+    g.forEach((t,j) => lines.push("  " + (j+1) + ". " + t.name + " — " + t.region));
+    lines.push("");
+  });
+  const text = lines.join("\n");
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(() => toast("Hasil disalin ke papan klip."), () => fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  const ta = el("textarea"); ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); toast("Hasil disalin ke papan klip."); }
+  catch(e){ toast("Penyalinan gagal. Gunakan ekspor Excel.", true); }
+  ta.remove();
+}
+
+/* =====================================================================
+   IMPOR EXCEL
+   ===================================================================== */
+function handleFile(file){
+  if(!hasXLSX()){
+    toast("Pembaca Excel tidak termuat. Sambungkan internet lalu muat ulang, atau tempel data lewat 'Tempel banyak tim'.", true);
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:"array"});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, blankrows:false, defval:""});
+      if(!rows.length){ toast("File kosong.", true); return; }
+
+      let nameCol = 0, regionCol = 1, start = 0;
+      const head = rows[0].map(v => String(v).toLowerCase());
+      const iName = head.findIndex(h => /nama|tim|team|sekolah|peserta/.test(h));
+      const iReg  = head.findIndex(h => /wilayah|asal|region|kota|daerah/.test(h));
+      if(iName > -1 && iReg > -1){ nameCol = iName; regionCol = iReg; start = 1; }
+
+      let ok = 0;
+      for(let i=start;i<rows.length;i++){
+        const r = rows[i];
+        const nm = String(r[nameCol] ?? "").trim();
+        const rg = String(r[regionCol] ?? "").trim();
+        if(!nm) continue;
+        if(addTeam(nm, rg, true)) ok++;
+      }
+      renderAll();
+      toast(ok ? ok + " tim berhasil diimpor." : "Tidak ada baris yang bisa dibaca.", !ok);
+    } catch(err){
+      console.error(err);
+      toast("File tidak bisa dibaca. Pastikan formatnya .xlsx, .xls, atau .csv.", true);
+    }
+  };
+  reader.onerror = () => toast("Gagal membaca file.", true);
+  reader.readAsArrayBuffer(file);
+}
+
+/* =====================================================================
+   EVENT WIRING
+   ===================================================================== */
+function updateExportButtons(){
+  const has = !!state.result;
+  $("#btn-export-result").disabled = !has;
+  $("#btn-copy").disabled = !has;
+  $("#btn-print").disabled = !has;
+}
+
+$("#btn-add").addEventListener("click", () => {
+  const name = $("#in-name").value;
+  if(!name.trim()){ toast("Isi nama tim dulu.", true); $("#in-name").focus(); return; }
+  addTeam(name, $("#in-region").value);
+  $("#in-name").value = "";
+  $("#in-name").focus();
+});
+$("#in-name").addEventListener("keydown", e => { if(e.key === "Enter") $("#btn-add").click(); });
+
+$("#btn-bulk").addEventListener("click", () => {
+  const txt = $("#in-bulk").value;
+  if(!txt.trim()){ toast("Tempel daftar timnya dulu.", true); return; }
+  const n = parseBulk(txt);
+  $("#in-bulk").value = "";
+  toast(n ? n + " tim ditambahkan." : "Tidak ada baris yang terbaca.", !n);
+});
+
+$("#btn-import").addEventListener("click", () => $("#file-input").click());
+$("#file-input").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if(f) handleFile(f);
+  e.target.value = "";
+});
+$("#btn-template").addEventListener("click", exportTemplate);
+$("#btn-export-data").addEventListener("click", exportData);
+$("#btn-export-result").addEventListener("click", exportResult);
+$("#btn-copy").addEventListener("click", copyResult);
+$("#btn-print").addEventListener("click", () => window.print());
+
+$("#btn-dummy").addEventListener("click", () => {
+  const n = Math.max(1, Math.min(2000, parseInt($("#in-dummy-n").value) || 200));
+  const r = Math.max(1, Math.min(30, parseInt($("#in-dummy-r").value) || 10));
+  generateDummy(n, r);
+  toast(n + " tim contoh dibuat di " + r + " wilayah.");
+});
+
+$("#btn-clear").addEventListener("click", () => {
+  if(!state.teams.length) return;
+  if(!confirm("Hapus seluruh " + state.teams.length + " tim dari daftar?")) return;
+  state.teams = []; state.result = null;
+  renderAll(); renderResult(); updateExportButtons();
+  toast("Daftar tim dikosongkan.");
+});
+
+$("#in-search").addEventListener("input", e => { state.search = e.target.value; renderTable(); });
+
+$("#tbody").addEventListener("input", e => {
+  const tr = e.target.closest("tr"); if(!tr) return;
+  const t = state.teams.find(x => x.id === +tr.dataset.id); if(!t) return;
+  if(e.target.dataset.role === "name") t.name = e.target.value;
+  if(e.target.dataset.role === "region"){
+    t.region = e.target.value;
+    e.target.style.color = regionColor(t.region).fg;
+    renderRegionChips();
+  }
+});
+$("#tbody").addEventListener("click", e => {
+  if(e.target.dataset.role !== "del") return;
+  const tr = e.target.closest("tr");
+  state.teams = state.teams.filter(x => x.id !== +tr.dataset.id);
+  renderAll();
+});
+
+$("#in-groups").addEventListener("input", e => {
+  const v = parseInt(e.target.value);
+  state.groupCount = isNaN(v) ? 2 : Math.max(2, Math.min(60, v));
+  renderStats();
+});
+
+$("#seg-naming").addEventListener("click", e => {
+  const b = e.target.closest("button[data-mode]"); if(!b) return;
+  state.naming = b.dataset.mode;
+  scheduleAutosave();
+  [...$("#seg-naming").children].forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  renderResult();
+});
+
+$("#btn-newseed").addEventListener("click", () => { $("#in-seed").value = makeSeedCode(); });
+
+$("#btn-addregion").addEventListener("click", () => {
+  const v = $("#in-newregion").value.trim();
+  if(!v){ toast("Tulis nama wilayahnya.", true); return; }
+  if(state.regions.includes(v)){ toast("Wilayah itu sudah ada.", true); return; }
+  state.regions.push(v);
+  $("#in-newregion").value = "";
+  renderAll();
+  toast("Wilayah " + v + " ditambahkan.");
+});
+$("#in-newregion").addEventListener("keydown", e => { if(e.key === "Enter") $("#btn-addregion").click(); });
+
+$("#btn-draw").addEventListener("click", () => {
+  if(state.teams.length < 2){ toast("Butuh minimal 2 tim untuk diundi.", true); return; }
+  const empty = state.teams.filter(t => !t.name.trim());
+  if(empty.length){ toast(empty.length + " tim belum punya nama. Lengkapi dulu.", true); return; }
+
+  let seed = $("#in-seed").value.trim();
+  if(!seed){ seed = makeSeedCode(); $("#in-seed").value = seed; }
+
+  const groups = drawGroups(state.teams, state.groupCount, seed);
+  const now = new Date();
+  state.result = {
+    groups, seed,
+    at: now.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}) + " · " +
+        now.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})
+  };
+  renderResult();
+  updateExportButtons();
+  scheduleAutosave();
+  toast("Undian selesai — " + state.groupCount + " grup terbentuk.");
+  const area = $("#result-area");
+  if(area.firstChild) area.firstChild.scrollIntoView({behavior:"smooth", block:"start"});
+});
+
+$("#btn-save-session").addEventListener("click", saveSession);
+$("#btn-open-session").addEventListener("click", () => $("#session-input").click());
+$("#session-input").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if(f) openSessionFile(f);
+  e.target.value = "";
+});
+$("#in-eventname").addEventListener("input", e => {
+  state.eventName = e.target.value;
+  renderPrintTitle();
+  scheduleAutosave();
+});
+$("#in-seed").addEventListener("input", scheduleAutosave);
+
+window.addEventListener("beforeunload", e => {
+  if(state.teams.length){ e.preventDefault(); e.returnValue = ""; }
+});
+
+/* init */
+loadLogo();
+renderAll();
+updateExportButtons();
+ready = true;
+restoreAutosave();
+})();
+</script>
+</body>
+</html>
